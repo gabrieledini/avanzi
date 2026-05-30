@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Avanzi">
+<title>AVANZI — Ricette dal frigo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e0a;
+    --panel:#0e140e;
+    --green:#33ff66;
+    --green-dim:#1c8a3a;
+    --green-faint:#0f3d1c;
+    --amber:#ffb000;
+    --red:#ff5555;
+    --scan:rgba(0,0,0,.28);
+    --glow:0 0 6px rgba(51,255,102,.6);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--green);
+    font-family:'IBM Plex Mono',monospace;
+    line-height:1.5;
+    overflow-x:hidden;
+    -webkit-tap-highlight-color:transparent;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  /* scanline + CRT overlay */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,var(--scan) 3px,var(--scan) 3px);
+    mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px;}
+
+  header{text-align:center;padding:18px 0 10px;border-bottom:1px dashed var(--green-dim);margin-bottom:18px;}
+  h1{
+    font-family:'VT323',monospace;font-size:64px;line-height:.9;letter-spacing:4px;
+    text-shadow:var(--glow);animation:flick 5s infinite;
+  }
+  .sub{font-size:12px;color:var(--green-dim);letter-spacing:3px;text-transform:uppercase;margin-top:4px;}
+  @keyframes flick{0%,97%,100%{opacity:1}98%{opacity:.7}99%{opacity:.85}}
+
+  .blink::after{content:"_";animation:blink 1.1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0}}
+
+  .panel{
+    border:1px solid var(--green-dim);background:var(--panel);
+    padding:16px;margin-bottom:18px;position:relative;
+    box-shadow:inset 0 0 30px rgba(51,255,102,.04);
+  }
+  .panel .label{
+    position:absolute;top:-9px;left:12px;background:var(--bg);padding:0 8px;
+    font-size:11px;letter-spacing:2px;color:var(--green-dim);text-transform:uppercase;
+  }
+
+  .input-row{display:flex;gap:8px;}
+  input[type=text]{
+    flex:1;background:#06090a;border:1px solid var(--green-dim);color:var(--green);
+    font-family:'IBM Plex Mono',monospace;font-size:16px;padding:12px 12px;outline:none;
+  }
+  input[type=text]::placeholder{color:var(--green-faint);}
+  input[type=text]:focus{border-color:var(--green);box-shadow:var(--glow);}
+  button{
+    background:#06090a;border:1px solid var(--green);color:var(--green);
+    font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;
+    padding:12px 16px;cursor:pointer;letter-spacing:1px;transition:.12s;text-transform:uppercase;
+  }
+  button:hover{background:var(--green);color:#06090a;box-shadow:var(--glow);}
+  button:active{transform:translateY(1px);}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:8px;}
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid var(--amber);
+    color:var(--amber);padding:6px 10px;font-size:13px;background:rgba(255,176,0,.05);
+  }
+  .chip b{cursor:pointer;font-weight:700;}
+  .chip b:hover{color:var(--red);}
+
+  .suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+  .suggest span{
+    border:1px dashed var(--green-faint);color:var(--green-dim);font-size:12px;
+    padding:4px 8px;cursor:pointer;
+  }
+  .suggest span:hover{border-color:var(--green);color:var(--green);}
+
+  .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .bar h2{font-family:'VT323';font-size:30px;letter-spacing:2px;}
+  .bar button{font-size:12px;padding:8px 12px;}
+  .bar button.on{background:var(--green);color:#06090a;box-shadow:var(--glow);}
+  .count{font-size:12px;color:var(--green-dim);}
+
+  .card{
+    border:1px solid var(--green-dim);background:var(--panel);margin-bottom:18px;
+    overflow:hidden;transition:.15s;
+  }
+  .card:hover{border-color:var(--green);box-shadow:0 0 18px rgba(51,255,102,.12);}
+  .card .photo{
+    width:100%;height:180px;object-fit:cover;display:block;
+    filter:grayscale(.25) contrast(1.05) brightness(.92) sepia(.18) hue-rotate(55deg);
+    border-bottom:1px solid var(--green-dim);
+  }
+  .card .body{padding:14px 16px;}
+  .card h3{font-family:'VT323';font-size:28px;letter-spacing:1px;color:var(--green);}
+  .meta{font-size:12px;color:var(--green-dim);margin:4px 0 10px;display:flex;gap:14px;flex-wrap:wrap;}
+  .match{
+    display:inline-block;font-size:11px;border:1px solid var(--amber);color:var(--amber);
+    padding:2px 7px;margin-bottom:10px;letter-spacing:1px;
+  }
+  .match.full{border-color:var(--green);color:var(--green);}
+
+  .sec-t{font-size:11px;letter-spacing:2px;color:var(--green-dim);text-transform:uppercase;margin:12px 0 6px;border-bottom:1px dotted var(--green-faint);padding-bottom:3px;}
+  ul.ingr{list-style:none;font-size:14px;}
+  ul.ingr li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dotted var(--green-faint);}
+  ul.ingr li .nm{}
+  ul.ingr li .nm.hit{color:var(--amber);}
+  ul.ingr li .nm.hit::before{content:"▸ ";}
+  ul.ingr li .qt{color:var(--green-dim);white-space:nowrap;padding-left:14px;}
+  .steps{font-size:14px;margin-top:6px;padding-left:18px;}
+  .steps li{margin-bottom:6px;}
+
+  .empty{text-align:center;color:var(--green-dim);padding:40px 10px;font-size:14px;border:1px dashed var(--green-faint);}
+  .empty .big{font-family:'VT323';font-size:42px;color:var(--green);display:block;margin-bottom:8px;}
+
+  .toggle{font-size:12px;color:var(--amber);cursor:pointer;margin-top:10px;display:inline-block;border-bottom:1px dashed var(--amber);}
+
+  footer{text-align:center;font-size:11px;color:var(--green-faint);margin-top:30px;letter-spacing:1px;}
+
+  #install{position:fixed;right:14px;bottom:14px;z-index:50;display:none;
+    background:var(--amber);color:#06090a;border-color:var(--amber);font-weight:700;}
+  #install:hover{box-shadow:0 0 12px rgba(255,176,0,.6);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AVANZI</h1>
+    <div class="sub">ricette dal frigo &middot; <span class="blink">cucina anti-spreco</span></div>
+  </header>
+
+  <div class="panel">
+    <span class="label">Dispensa</span>
+    <div class="input-row">
+      <input type="text" id="inp" placeholder="es. zucchine, uova, pane..." autocomplete="off" autocapitalize="off">
+      <button id="add">Aggiungi</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="suggest" id="suggest"></div>
+  </div>
+
+  <div class="bar">
+    <h2>&gt; Ricette</h2>
+    <button id="allBtn">☰ Tutte (A→Z)</button>
+  </div>
+  <div class="count" id="count" style="margin:-6px 0 14px"></div>
+  <div id="results"></div>
+
+  <footer>AVANZI v1.0 &middot; offline-ready &middot; nessun dato lascia il dispositivo</footer>
+</div>
+
+<button id="install">⤓ Installa</button>
+
+<script>
+/* ============ DATABASE RICETTE ============
+   "main" = ingredienti principali: basta che gli avanzi coprano
+   uno o più di questi perché la ricetta sia proposta. */
+const RECIPES = [
+  {
+    id:"frittata-zucchine",
+    nome:"Frittata di zucchine",
+    foto:"https://images.unsplash.com/photo-1612487439139-c66e3a8f6c44?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"20 min",
+    main:["zucchine","uova"],
+    ingredienti:[
+      {n:"Uova",q:"4"},{n:"Zucchine",q:"2 medie"},
+      {n:"Parmigiano",q:"40 g"},{n:"Olio EVO",q:"2 cucchiai"},
+      {n:"Sale e pepe",q:"q.b."}
+    ],
+    steps:["Affetta le zucchine e rosolale in padella con l'olio.","Sbatti le uova con parmigiano, sale e pepe.","Versa sulle zucchine, cuoci 4-5 min per lato."]
+  },
+  {
+    id:"pasta-aglio-olio",
+    nome:"Pasta aglio, olio e peperoncino",
+    foto:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"15 min",
+    main:["pasta","aglio"],
+    ingredienti:[
+      {n:"Pasta (spaghetti)",q:"180 g"},{n:"Aglio",q:"2 spicchi"},
+      {n:"Peperoncino",q:"1"},{n:"Olio EVO",q:"4 cucchiai"},{n:"Prezzemolo",q:"q.b."}
+    ],
+    steps:["Lessa la pasta in acqua salata.","Soffriggi aglio e peperoncino nell'olio.","Manteca la pasta con l'olio aromatizzato e prezzemolo."]
+  },
+  {
+    id:"polpette-pane",
+    nome:"Polpette di pane raffermo",
+    foto:"https://images.unsplash.com/photo-1529042410759-befb1204b468?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"35 min",
+    main:["pane","uova"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"200 g"},{n:"Uova",q:"2"},
+      {n:"Parmigiano",q:"60 g"},{n:"Latte",q:"100 ml"},
+      {n:"Aglio",q:"1 spicchio"},{n:"Prezzemolo",q:"q.b."}
+    ],
+    steps:["Ammolla il pane nel latte e strizza.","Impasta con uova, parmigiano, aglio e prezzemolo.","Forma le polpette e friggi o cuoci in forno 20 min a 190°C."]
+  },
+  {
+    id:"minestrone-avanzi",
+    nome:"Minestrone svuota-frigo",
+    foto:"https://images.unsplash.com/photo-1547592180-85f173990554?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"45 min",
+    main:["patate","carote","zucchine","fagioli"],
+    ingredienti:[
+      {n:"Patate",q:"2"},{n:"Carote",q:"2"},{n:"Zucchine",q:"1"},
+      {n:"Fagioli",q:"150 g"},{n:"Cipolla",q:"1"},{n:"Brodo vegetale",q:"1 l"}
+    ],
+    steps:["Taglia tutte le verdure a cubetti.","Soffriggi la cipolla, aggiungi le verdure.","Copri col brodo e cuoci 30-40 min."]
+  },
+  {
+    id:"riso-avanzato",
+    nome:"Riso saltato con uova",
+    foto:"https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"15 min",
+    main:["riso","uova"],
+    ingredienti:[
+      {n:"Riso cotto avanzato",q:"300 g"},{n:"Uova",q:"2"},
+      {n:"Piselli",q:"80 g"},{n:"Carote",q:"1"},{n:"Salsa di soia",q:"2 cucchiai"}
+    ],
+    steps:["Salta carote e piselli in padella ben calda.","Aggiungi il riso e fai saltare.","Sposta da un lato, strapazza le uova, unisci tutto con la soia."]
+  },
+  {
+    id:"torta-pane-mele",
+    nome:"Torta di pane e mele",
+    foto:"https://images.unsplash.com/photo-1568571780765-9276ac8b75a2?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"60 min",
+    main:["pane","mele","latte"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"250 g"},{n:"Mele",q:"3"},{n:"Latte",q:"500 ml"},
+      {n:"Uova",q:"2"},{n:"Zucchero",q:"100 g"},{n:"Uvetta",q:"50 g"}
+    ],
+    steps:["Ammolla il pane nel latte caldo.","Aggiungi mele a cubetti, uova, zucchero e uvetta.","Versa in teglia e cuoci 45 min a 180°C."]
+  },
+  {
+    id:"vellutata-patate",
+    nome:"Vellutata di patate e porri",
+    foto:"https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"35 min",
+    main:["patate","porri"],
+    ingredienti:[
+      {n:"Patate",q:"4"},{n:"Porri",q:"2"},{n:"Brodo vegetale",q:"700 ml"},
+      {n:"Panna",q:"50 ml"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Affetta i porri e rosolali.","Aggiungi patate a cubetti e brodo, cuoci 25 min.","Frulla con la panna fino a vellutata liscia."]
+  },
+  {
+    id:"insalata-pollo",
+    nome:"Insalata di pollo avanzato",
+    foto:"https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"10 min",
+    main:["pollo","insalata"],
+    ingredienti:[
+      {n:"Pollo cotto",q:"200 g"},{n:"Insalata",q:"1 cespo"},{n:"Pomodori",q:"2"},
+      {n:"Mais",q:"100 g"},{n:"Olio e limone",q:"q.b."}
+    ],
+    steps:["Sfilaccia il pollo avanzato.","Taglia insalata e pomodori.","Condisci con mais, olio e limone."]
+  },
+  {
+    id:"pancotto",
+    nome:"Pancotto toscano",
+    foto:"https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"30 min",
+    main:["pane","pomodori"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"250 g"},{n:"Pomodori pelati",q:"400 g"},
+      {n:"Aglio",q:"2 spicchi"},{n:"Basilico",q:"q.b."},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Soffriggi aglio, aggiungi i pelati.","Unisci il pane a pezzi e un mestolo di acqua calda.","Cuoci mescolando finché si forma una crema, completa col basilico."]
+  },
+  {
+    id:"crepes-formaggio",
+    nome:"Crêpes con formaggi avanzati",
+    foto:"https://images.unsplash.com/photo-1519676867240-f03562e64548?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"30 min",
+    main:["uova","formaggio","latte"],
+    ingredienti:[
+      {n:"Uova",q:"2"},{n:"Farina",q:"125 g"},{n:"Latte",q:"250 ml"},
+      {n:"Formaggi misti",q:"150 g"},{n:"Burro",q:"20 g"}
+    ],
+    steps:["Prepara la pastella con uova, farina e latte.","Cuoci le crêpes in padella imburrata.","Farcisci coi formaggi avanzati e ripiega."]
+  },
+  {
+    id:"pasta-al-forno",
+    nome:"Pasta al forno svuota-frigo",
+    foto:"https://images.unsplash.com/photo-1574894709920-11b28e7367e3?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"45 min",
+    main:["pasta","formaggio","pomodori"],
+    ingredienti:[
+      {n:"Pasta corta",q:"320 g"},{n:"Passata di pomodoro",q:"400 g"},
+      {n:"Formaggi misti",q:"200 g"},{n:"Mozzarella",q:"125 g"},{n:"Besciamella",q:"q.b."}
+    ],
+    steps:["Lessa la pasta al dente e condiscila col pomodoro.","Unisci formaggi a pezzi e besciamella.","Versa in teglia, copri di mozzarella e gratina 20 min a 200°C."]
+  },
+  {
+    id:"polpettone",
+    nome:"Polpettone di carne",
+    foto:"https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"60 min",
+    main:["carne","uova","pane"],
+    ingredienti:[
+      {n:"Carne macinata",q:"500 g"},{n:"Uova",q:"2"},{n:"Pane raffermo",q:"80 g"},
+      {n:"Parmigiano",q:"50 g"},{n:"Latte",q:"50 ml"}
+    ],
+    steps:["Ammolla il pane nel latte.","Impasta con carne, uova e parmigiano.","Forma il polpettone e cuoci in forno 45 min a 180°C."]
+  },
+  {
+    id:"risotto-zucca",
+    nome:"Risotto alla zucca",
+    foto:"https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"35 min",
+    main:["riso","zucca"],
+    ingredienti:[
+      {n:"Riso Carnaroli",q:"280 g"},{n:"Zucca",q:"400 g"},{n:"Cipolla",q:"1"},
+      {n:"Brodo vegetale",q:"1 l"},{n:"Parmigiano",q:"60 g"}
+    ],
+    steps:["Soffriggi la cipolla, aggiungi la zucca a cubetti.","Tosta il riso e cuoci aggiungendo brodo.","Manteca con parmigiano a fine cottura."]
+  },
+  {
+    id:"zuppa-legumi",
+    nome:"Zuppa di legumi misti",
+    foto:"https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"40 min",
+    main:["fagioli","ceci","lenticchie"],
+    ingredienti:[
+      {n:"Fagioli",q:"150 g"},{n:"Ceci",q:"150 g"},{n:"Lenticchie",q:"100 g"},
+      {n:"Carote",q:"1"},{n:"Sedano",q:"1 costa"},{n:"Brodo",q:"1 l"}
+    ],
+    steps:["Soffriggi carota e sedano.","Aggiungi i legumi e il brodo.","Cuoci 30 min, frulla in parte per addensare."]
+  },
+  {
+    id:"tortilla-patate",
+    nome:"Tortilla di patate",
+    foto:"https://images.unsplash.com/photo-1568625365131-079e026a927d?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"35 min",
+    main:["patate","uova"],
+    ingredienti:[
+      {n:"Patate",q:"500 g"},{n:"Uova",q:"5"},{n:"Cipolla",q:"1"},
+      {n:"Olio EVO",q:"q.b."},{n:"Sale",q:"q.b."}
+    ],
+    steps:["Friggi patate e cipolla a fette finché morbide.","Sbatti le uova e uniscile alle patate scolate.","Cuoci in padella 5 min per lato."]
+  },
+  {
+    id:"insalata-riso",
+    nome:"Insalata di riso",
+    foto:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"25 min",
+    main:["riso","tonno","mais"],
+    ingredienti:[
+      {n:"Riso",q:"300 g"},{n:"Tonno",q:"160 g"},{n:"Mais",q:"150 g"},
+      {n:"Pomodorini",q:"10"},{n:"Olive",q:"50 g"},{n:"Mozzarella",q:"125 g"}
+    ],
+    steps:["Lessa il riso e raffreddalo.","Unisci tonno, mais, pomodorini, olive e mozzarella.","Condisci con olio e mescola."]
+  },
+  {
+    id:"pollo-patate",
+    nome:"Pollo al forno con patate",
+    foto:"https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"60 min",
+    main:["pollo","patate"],
+    ingredienti:[
+      {n:"Pollo a pezzi",q:"1 kg"},{n:"Patate",q:"600 g"},{n:"Rosmarino",q:"q.b."},
+      {n:"Aglio",q:"2 spicchi"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Condisci pollo e patate con olio, aglio e rosmarino.","Disponi in teglia.","Cuoci 50 min a 200°C girando a metà."]
+  },
+  {
+    id:"parmigiana",
+    nome:"Parmigiana di melanzane",
+    foto:"https://images.unsplash.com/photo-1629115916087-31cef1c0414f?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"70 min",
+    main:["melanzane","pomodori","formaggio"],
+    ingredienti:[
+      {n:"Melanzane",q:"800 g"},{n:"Passata di pomodoro",q:"500 g"},
+      {n:"Mozzarella",q:"250 g"},{n:"Parmigiano",q:"80 g"},{n:"Basilico",q:"q.b."}
+    ],
+    steps:["Friggi o grigliate le fette di melanzana.","Alterna strati di melanzane, pomodoro e formaggi.","Cuoci in forno 30 min a 180°C."]
+  },
+  {
+    id:"frittata-pasta",
+    nome:"Frittata di pasta avanzata",
+    foto:"https://images.unsplash.com/photo-1551892374-ecf8754cf8b0?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"20 min",
+    main:["pasta","uova"],
+    ingredienti:[
+      {n:"Pasta cotta avanzata",q:"300 g"},{n:"Uova",q:"3"},
+      {n:"Parmigiano",q:"50 g"},{n:"Olio EVO",q:"2 cucchiai"}
+    ],
+    steps:["Sbatti le uova con parmigiano.","Mescola con la pasta avanzata.","Cuoci in padella 5 min per lato."]
+  },
+  {
+    id:"crocchette-patate",
+    nome:"Crocchette di patate",
+    foto:"https://images.unsplash.com/photo-1639024471283-03518883512d?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"40 min",
+    main:["patate","uova","formaggio"],
+    ingredienti:[
+      {n:"Patate lesse",q:"600 g"},{n:"Uova",q:"2"},{n:"Formaggio",q:"100 g"},
+      {n:"Pangrattato",q:"100 g"},{n:"Prezzemolo",q:"q.b."}
+    ],
+    steps:["Schiaccia le patate e unisci uova e formaggio.","Forma le crocchette e passale nel pangrattato.","Friggi o cuoci in forno 20 min a 200°C."]
+  },
+  {
+    id:"pasta-tonno",
+    nome:"Pasta tonno e pomodoro",
+    foto:"https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"20 min",
+    main:["pasta","tonno","pomodori"],
+    ingredienti:[
+      {n:"Pasta",q:"180 g"},{n:"Tonno",q:"160 g"},{n:"Pomodorini",q:"300 g"},
+      {n:"Aglio",q:"1 spicchio"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Soffriggi l'aglio, aggiungi i pomodorini.","Unisci il tonno sgocciolato.","Manteca con la pasta lessata."]
+  },
+  {
+    id:"uova-strapazzate",
+    nome:"Uova strapazzate con verdure",
+    foto:"https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"15 min",
+    main:["uova","zucchine","pomodori"],
+    ingredienti:[
+      {n:"Uova",q:"4"},{n:"Zucchine",q:"1"},{n:"Pomodori",q:"2"},
+      {n:"Cipolla",q:"1/2"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Rosola cipolla, zucchine e pomodori.","Aggiungi le uova sbattute.","Strapazza fino a cottura."]
+  },
+  {
+    id:"gateau-patate",
+    nome:"Gateau di patate",
+    foto:"https://images.unsplash.com/photo-1568600891621-50f2b6c1b86a?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"60 min",
+    main:["patate","formaggio","uova"],
+    ingredienti:[
+      {n:"Patate",q:"1 kg"},{n:"Uova",q:"2"},{n:"Formaggi misti",q:"200 g"},
+      {n:"Prosciutto cotto",q:"100 g"},{n:"Pangrattato",q:"q.b."}
+    ],
+    steps:["Schiaccia le patate lesse, unisci uova e formaggi.","Versa in teglia con prosciutto a strati.","Spolvera di pangrattato e cuoci 30 min a 200°C."]
+  },
+  {
+    id:"zuppa-pane-verdure",
+    nome:"Ribollita toscana",
+    foto:"https://images.unsplash.com/photo-1605891093525-c0e9c5c01d9f?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"70 min",
+    main:["pane","fagioli","cavolo"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"250 g"},{n:"Fagioli cannellini",q:"300 g"},
+      {n:"Cavolo nero",q:"300 g"},{n:"Carote",q:"2"},{n:"Sedano",q:"1 costa"}
+    ],
+    steps:["Prepara un soffritto e aggiungi le verdure.","Unisci i fagioli e cuoci 40 min.","Aggiungi il pane a pezzi e fai riposare prima di servire."]
+  },
+  {
+    id:"pasta-zucchine",
+    nome:"Pasta con zucchine e ricotta",
+    foto:"https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"20 min",
+    main:["pasta","zucchine"],
+    ingredienti:[
+      {n:"Pasta",q:"180 g"},{n:"Zucchine",q:"2"},{n:"Ricotta",q:"150 g"},
+      {n:"Parmigiano",q:"40 g"},{n:"Menta",q:"q.b."}
+    ],
+    steps:["Salta le zucchine a rondelle.","Stempera la ricotta con acqua di cottura.","Manteca la pasta con zucchine, ricotta e parmigiano."]
+  },
+  {
+    id:"strudel-mele",
+    nome:"Strudel di mele",
+    foto:"https://images.unsplash.com/photo-1568571780765-9276ac8b75a2?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"60 min",
+    main:["mele","pasta sfoglia"],
+    ingredienti:[
+      {n:"Pasta sfoglia",q:"1 rotolo"},{n:"Mele",q:"4"},{n:"Uvetta",q:"50 g"},
+      {n:"Zucchero",q:"80 g"},{n:"Cannella",q:"q.b."}
+    ],
+    steps:["Taglia le mele e mescola con uvetta, zucchero e cannella.","Distribuisci sulla sfoglia e arrotola.","Cuoci 40 min a 180°C."]
+  },
+  {
+    id:"polpette-pollo",
+    nome:"Polpette di pollo",
+    foto:"https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"35 min",
+    main:["pollo","uova","pane"],
+    ingredienti:[
+      {n:"Pollo macinato",q:"400 g"},{n:"Uova",q:"1"},{n:"Pane raffermo",q:"60 g"},
+      {n:"Parmigiano",q:"40 g"},{n:"Prezzemolo",q:"q.b."}
+    ],
+    steps:["Ammolla il pane e impasta con pollo, uovo e parmigiano.","Forma le polpette.","Cuoci in padella o al forno 20 min."]
+  },
+  {
+    id:"vellutata-zucca",
+    nome:"Vellutata di zucca",
+    foto:"https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"40 min",
+    main:["zucca","patate"],
+    ingredienti:[
+      {n:"Zucca",q:"600 g"},{n:"Patate",q:"2"},{n:"Cipolla",q:"1"},
+      {n:"Brodo vegetale",q:"700 ml"},{n:"Panna",q:"50 ml"}
+    ],
+    steps:["Rosola la cipolla, aggiungi zucca e patate.","Copri di brodo e cuoci 25 min.","Frulla con la panna fino a crema liscia."]
+  },
+  {
+    id:"caprese",
+    nome:"Insalata caprese",
+    foto:"https://images.unsplash.com/photo-1592417817098-8fd3d9eb14a5?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"10 min",
+    main:["pomodori","mozzarella"],
+    ingredienti:[
+      {n:"Pomodori",q:"3"},{n:"Mozzarella",q:"250 g"},{n:"Basilico",q:"q.b."},
+      {n:"Olio EVO",q:"q.b."},{n:"Origano",q:"q.b."}
+    ],
+    steps:["Affetta pomodori e mozzarella.","Alterna le fette su un piatto.","Condisci con basilico, olio e origano."]
+  },
+  {
+    id:"pane-perso",
+    nome:"Pane perso (French toast)",
+    foto:"https://images.unsplash.com/photo-1484723091739-30a097e8f929?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"15 min",
+    main:["pane","uova","latte"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"4 fette"},{n:"Uova",q:"2"},{n:"Latte",q:"150 ml"},
+      {n:"Zucchero",q:"30 g"},{n:"Burro",q:"20 g"}
+    ],
+    steps:["Sbatti uova, latte e zucchero.","Immergi le fette di pane.","Dorale in padella col burro su entrambi i lati."]
+  },
+  {
+    id:"carbonara",
+    nome:"Spaghetti alla carbonara",
+    foto:"https://images.unsplash.com/photo-1612874742237-6526221588e3?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"20 min",
+    main:["pasta","uova","guanciale"],
+    ingredienti:[
+      {n:"Spaghetti",q:"180 g"},{n:"Uova (tuorli)",q:"3"},{n:"Guanciale",q:"120 g"},
+      {n:"Pecorino",q:"60 g"},{n:"Pepe nero",q:"q.b."}
+    ],
+    steps:["Rosola il guanciale a cubetti.","Sbatti tuorli con pecorino e pepe.","Manteca la pasta lontano dal fuoco con il guanciale e la crema d'uovo."]
+  },
+  {
+    id:"amatriciana",
+    nome:"Bucatini all'amatriciana",
+    foto:"https://images.unsplash.com/photo-1608219992759-8d74ed8d76eb?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"25 min",
+    main:["pasta","pomodori","guanciale"],
+    ingredienti:[
+      {n:"Bucatini",q:"180 g"},{n:"Pomodori pelati",q:"300 g"},{n:"Guanciale",q:"100 g"},
+      {n:"Pecorino",q:"50 g"},{n:"Peperoncino",q:"q.b."}
+    ],
+    steps:["Rosola il guanciale e sfumalo.","Aggiungi i pelati e cuoci 15 min.","Condisci la pasta e completa con pecorino."]
+  },
+  {
+    id:"pasta-pesto",
+    nome:"Pasta al pesto",
+    foto:"https://images.unsplash.com/photo-1473093226795-af9932fe5856?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"15 min",
+    main:["pasta","basilico"],
+    ingredienti:[
+      {n:"Pasta",q:"180 g"},{n:"Basilico",q:"50 g"},{n:"Pinoli",q:"30 g"},
+      {n:"Parmigiano",q:"50 g"},{n:"Aglio",q:"1 spicchio"},{n:"Olio EVO",q:"80 ml"}
+    ],
+    steps:["Frulla basilico, pinoli, aglio, parmigiano e olio.","Lessa la pasta.","Manteca con il pesto e poca acqua di cottura."]
+  },
+  {
+    id:"gnocchi-pomodoro",
+    nome:"Gnocchi al pomodoro",
+    foto:"https://images.unsplash.com/photo-1587740908075-9e245070dfaa?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"25 min",
+    main:["gnocchi","pomodori"],
+    ingredienti:[
+      {n:"Gnocchi di patate",q:"400 g"},{n:"Passata di pomodoro",q:"400 g"},
+      {n:"Basilico",q:"q.b."},{n:"Parmigiano",q:"40 g"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Prepara un sugo di pomodoro con basilico.","Lessa gli gnocchi finché salgono a galla.","Condisci e spolvera di parmigiano."]
+  },
+  {
+    id:"lasagne",
+    nome:"Lasagne al ragù",
+    foto:"https://images.unsplash.com/photo-1619895092538-128341789043?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"90 min",
+    main:["pasta","carne","pomodori"],
+    ingredienti:[
+      {n:"Sfoglie per lasagne",q:"250 g"},{n:"Carne macinata",q:"400 g"},
+      {n:"Passata di pomodoro",q:"700 g"},{n:"Besciamella",q:"500 ml"},{n:"Parmigiano",q:"100 g"}
+    ],
+    steps:["Prepara il ragù cuocendo carne e pomodoro 40 min.","Alterna strati di sfoglia, ragù, besciamella e parmigiano.","Cuoci in forno 40 min a 180°C."]
+  },
+  {
+    id:"peperoni-ripieni",
+    nome:"Peperoni ripieni",
+    foto:"https://images.unsplash.com/photo-1564671546498-aa134e89bdc6?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"55 min",
+    main:["peperoni","carne","pane"],
+    ingredienti:[
+      {n:"Peperoni",q:"4"},{n:"Carne macinata",q:"300 g"},{n:"Pane raffermo",q:"60 g"},
+      {n:"Uova",q:"1"},{n:"Parmigiano",q:"40 g"}
+    ],
+    steps:["Svuota i peperoni.","Impasta carne, pane ammollato, uovo e parmigiano.","Riempi i peperoni e cuoci 40 min a 180°C."]
+  },
+  {
+    id:"melanzane-ripiene",
+    nome:"Melanzane ripiene",
+    foto:"https://images.unsplash.com/photo-1625944230945-1b7dd3b949ab?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"60 min",
+    main:["melanzane","pane","pomodori"],
+    ingredienti:[
+      {n:"Melanzane",q:"4"},{n:"Pane raffermo",q:"80 g"},{n:"Pomodori",q:"2"},
+      {n:"Parmigiano",q:"50 g"},{n:"Aglio",q:"1 spicchio"}
+    ],
+    steps:["Svuota le melanzane e trita la polpa.","Mescola con pane, pomodori, aglio e parmigiano.","Farcisci e cuoci 35 min a 190°C."]
+  },
+  {
+    id:"zucchine-ripiene",
+    nome:"Zucchine ripiene",
+    foto:"https://images.unsplash.com/photo-1631898039984-fd6c1d5d9e58?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"50 min",
+    main:["zucchine","carne"],
+    ingredienti:[
+      {n:"Zucchine tonde",q:"6"},{n:"Carne macinata",q:"250 g"},{n:"Uova",q:"1"},
+      {n:"Parmigiano",q:"40 g"},{n:"Pangrattato",q:"q.b."}
+    ],
+    steps:["Svuota le zucchine.","Mescola la polpa con carne, uovo e parmigiano.","Riempi e cuoci 35 min a 180°C."]
+  },
+  {
+    id:"caponata",
+    nome:"Caponata di melanzane",
+    foto:"https://images.unsplash.com/photo-1592417817038-d13fd7342605?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"45 min",
+    main:["melanzane","pomodori"],
+    ingredienti:[
+      {n:"Melanzane",q:"600 g"},{n:"Pomodori",q:"300 g"},{n:"Sedano",q:"2 coste"},
+      {n:"Olive",q:"80 g"},{n:"Cipolla",q:"1"},{n:"Aceto",q:"2 cucchiai"}
+    ],
+    steps:["Friggi le melanzane a cubetti.","Stufa cipolla, sedano, pomodori e olive.","Unisci tutto e sfuma con aceto e zucchero."]
+  },
+  {
+    id:"peperonata",
+    nome:"Peperonata",
+    foto:"https://images.unsplash.com/photo-1601001435957-74f0958a93c6?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"40 min",
+    main:["peperoni","pomodori"],
+    ingredienti:[
+      {n:"Peperoni",q:"4"},{n:"Pomodori",q:"300 g"},{n:"Cipolla",q:"1"},
+      {n:"Aglio",q:"1 spicchio"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Affetta peperoni e cipolla.","Stufali con aglio e pomodori.","Cuoci a fuoco lento 30 min."]
+  },
+  {
+    id:"insalata-patate",
+    nome:"Insalata di patate",
+    foto:"https://images.unsplash.com/photo-1639024471283-03518883512d?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"30 min",
+    main:["patate","fagiolini"],
+    ingredienti:[
+      {n:"Patate",q:"600 g"},{n:"Fagiolini",q:"200 g"},{n:"Cipollotto",q:"1"},
+      {n:"Olio EVO",q:"q.b."},{n:"Prezzemolo",q:"q.b."}
+    ],
+    steps:["Lessa patate e fagiolini.","Taglia le patate a cubetti.","Condisci con cipollotto, olio e prezzemolo."]
+  },
+  {
+    id:"pasta-broccoli",
+    nome:"Pasta con i broccoli",
+    foto:"https://images.unsplash.com/photo-1556761223-4c4282c73f77?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"25 min",
+    main:["pasta","broccoli"],
+    ingredienti:[
+      {n:"Pasta",q:"180 g"},{n:"Broccoli",q:"400 g"},{n:"Aglio",q:"1 spicchio"},
+      {n:"Peperoncino",q:"q.b."},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Lessa i broccoli e tienine l'acqua.","Cuoci la pasta nella stessa acqua.","Salta tutto con aglio, peperoncino e olio."]
+  },
+  {
+    id:"vellutata-ceci",
+    nome:"Vellutata di ceci",
+    foto:"https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"30 min",
+    main:["ceci","patate"],
+    ingredienti:[
+      {n:"Ceci lessati",q:"400 g"},{n:"Patate",q:"1"},{n:"Rosmarino",q:"q.b."},
+      {n:"Aglio",q:"1 spicchio"},{n:"Brodo",q:"500 ml"}
+    ],
+    steps:["Soffriggi aglio e rosmarino.","Aggiungi ceci, patata e brodo, cuoci 20 min.","Frulla fino a crema."]
+  },
+  {
+    id:"pasta-lenticchie",
+    nome:"Pasta e lenticchie",
+    foto:"https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"40 min",
+    main:["pasta","lenticchie"],
+    ingredienti:[
+      {n:"Pasta mista",q:"200 g"},{n:"Lenticchie",q:"200 g"},{n:"Carote",q:"1"},
+      {n:"Sedano",q:"1 costa"},{n:"Pomodoro",q:"2 cucchiai"}
+    ],
+    steps:["Prepara un soffritto.","Aggiungi lenticchie e pomodoro, cuoci 25 min.","Unisci la pasta e cuocila nel brodo."]
+  },
+  {
+    id:"polenta-funghi",
+    nome:"Polenta con funghi",
+    foto:"https://images.unsplash.com/photo-1604908554007-7d8ee4d2c9c4?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"50 min",
+    main:["polenta","funghi"],
+    ingredienti:[
+      {n:"Farina di mais",q:"300 g"},{n:"Funghi",q:"400 g"},{n:"Aglio",q:"1 spicchio"},
+      {n:"Prezzemolo",q:"q.b."},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Cuoci la polenta in acqua salata 40 min.","Trifola i funghi con aglio e prezzemolo.","Servi la polenta con i funghi sopra."]
+  },
+  {
+    id:"risotto-funghi",
+    nome:"Risotto ai funghi",
+    foto:"https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"35 min",
+    main:["riso","funghi"],
+    ingredienti:[
+      {n:"Riso",q:"280 g"},{n:"Funghi",q:"300 g"},{n:"Cipolla",q:"1"},
+      {n:"Brodo",q:"1 l"},{n:"Parmigiano",q:"60 g"}
+    ],
+    steps:["Soffriggi la cipolla e i funghi.","Tosta il riso e cuoci col brodo.","Manteca con parmigiano."]
+  },
+  {
+    id:"riso-piselli",
+    nome:"Risi e bisi",
+    foto:"https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600&q=70&auto=format",
+    porzioni:"3 persone", tempo:"30 min",
+    main:["riso","piselli"],
+    ingredienti:[
+      {n:"Riso",q:"250 g"},{n:"Piselli",q:"300 g"},{n:"Cipolla",q:"1"},
+      {n:"Brodo",q:"1 l"},{n:"Parmigiano",q:"50 g"}
+    ],
+    steps:["Soffriggi la cipolla, aggiungi i piselli.","Unisci il riso e il brodo.","Cuoci morbido e manteca col parmigiano."]
+  },
+  {
+    id:"frittata-patate",
+    nome:"Frittata di patate",
+    foto:"https://images.unsplash.com/photo-1568625365131-079e026a927d?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"25 min",
+    main:["patate","uova"],
+    ingredienti:[
+      {n:"Patate",q:"300 g"},{n:"Uova",q:"4"},{n:"Cipolla",q:"1/2"},
+      {n:"Parmigiano",q:"30 g"},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Rosola patate a fette e cipolla.","Versa le uova sbattute.","Cuoci 4 min per lato."]
+  },
+  {
+    id:"omelette-formaggio",
+    nome:"Omelette al formaggio",
+    foto:"https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=600&q=70&auto=format",
+    porzioni:"1 persona", tempo:"10 min",
+    main:["uova","formaggio"],
+    ingredienti:[
+      {n:"Uova",q:"3"},{n:"Formaggio",q:"60 g"},{n:"Burro",q:"15 g"},
+      {n:"Erba cipollina",q:"q.b."},{n:"Sale",q:"q.b."}
+    ],
+    steps:["Sbatti le uova con sale.","Versa nel burro fuso.","Aggiungi il formaggio, ripiega e servi."]
+  },
+  {
+    id:"club-sandwich",
+    nome:"Club sandwich",
+    foto:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=600&q=70&auto=format",
+    porzioni:"1 persona", tempo:"10 min",
+    main:["pane","pollo"],
+    ingredienti:[
+      {n:"Pane in cassetta",q:"3 fette"},{n:"Pollo cotto",q:"100 g"},{n:"Insalata",q:"2 foglie"},
+      {n:"Pomodoro",q:"1"},{n:"Maionese",q:"q.b."}
+    ],
+    steps:["Tosta il pane.","Farcisci con pollo, insalata, pomodoro e maionese.","Sovrapponi e taglia in triangoli."]
+  },
+  {
+    id:"crostini-fegatini",
+    nome:"Crostini toscani",
+    foto:"https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"30 min",
+    main:["pane","fegatini"],
+    ingredienti:[
+      {n:"Pane toscano",q:"8 fette"},{n:"Fegatini di pollo",q:"250 g"},{n:"Cipolla",q:"1"},
+      {n:"Capperi",q:"1 cucchiaio"},{n:"Vino",q:"50 ml"}
+    ],
+    steps:["Rosola cipolla e fegatini, sfuma col vino.","Frulla con i capperi.","Spalma sul pane tostato."]
+  },
+  {
+    id:"panzanella",
+    nome:"Panzanella toscana",
+    foto:"https://images.unsplash.com/photo-1551248429-40975aa4de74?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"20 min",
+    main:["pane","pomodori"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"300 g"},{n:"Pomodori",q:"4"},{n:"Cipolla rossa",q:"1"},
+      {n:"Cetriolo",q:"1"},{n:"Basilico",q:"q.b."},{n:"Olio EVO",q:"q.b."}
+    ],
+    steps:["Bagna il pane e strizzalo.","Mescola con pomodori, cetriolo e cipolla.","Condisci con olio e basilico."]
+  },
+  {
+    id:"pasta-fagioli",
+    nome:"Pasta e fagioli",
+    foto:"https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"40 min",
+    main:["pasta","fagioli"],
+    ingredienti:[
+      {n:"Pasta mista",q:"200 g"},{n:"Fagioli borlotti",q:"300 g"},{n:"Sedano",q:"1 costa"},
+      {n:"Carote",q:"1"},{n:"Pomodoro",q:"2 cucchiai"}
+    ],
+    steps:["Prepara un soffritto.","Aggiungi i fagioli e parte frullati.","Cuoci la pasta nel brodo di fagioli."]
+  },
+  {
+    id:"sformato-verdure",
+    nome:"Sformato di verdure",
+    foto:"https://images.unsplash.com/photo-1568600891621-50f2b6c1b86a?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"50 min",
+    main:["verdure","uova","formaggio"],
+    ingredienti:[
+      {n:"Verdure miste",q:"500 g"},{n:"Uova",q:"3"},{n:"Formaggio",q:"100 g"},
+      {n:"Besciamella",q:"200 ml"},{n:"Pangrattato",q:"q.b."}
+    ],
+    steps:["Cuoci le verdure e tritale.","Mescola con uova, formaggio e besciamella.","Cuoci in forno 30 min a 180°C."]
+  },
+  {
+    id:"torta-salata",
+    nome:"Torta salata svuota-frigo",
+    foto:"https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&q=70&auto=format",
+    porzioni:"4 persone", tempo:"45 min",
+    main:["pasta sfoglia","uova","formaggio"],
+    ingredienti:[
+      {n:"Pasta sfoglia",q:"1 rotolo"},{n:"Uova",q:"3"},{n:"Formaggi misti",q:"150 g"},
+      {n:"Verdure avanzate",q:"200 g"},{n:"Latte",q:"50 ml"}
+    ],
+    steps:["Stendi la sfoglia in una teglia.","Mescola uova, formaggi, latte e verdure.","Versa e cuoci 30 min a 190°C."]
+  },
+  {
+    id:"banana-bread",
+    nome:"Banana bread",
+    foto:"https://images.unsplash.com/photo-1605286978633-2dec93ff88a2?w=600&q=70&auto=format",
+    porzioni:"8 persone", tempo:"70 min",
+    main:["banane","farina","uova"],
+    ingredienti:[
+      {n:"Banane mature",q:"3"},{n:"Farina",q:"250 g"},{n:"Uova",q:"2"},
+      {n:"Zucchero",q:"120 g"},{n:"Burro",q:"80 g"},{n:"Lievito",q:"1 bustina"}
+    ],
+    steps:["Schiaccia le banane.","Unisci uova, zucchero, burro, farina e lievito.","Cuoci in stampo da plumcake 55 min a 170°C."]
+  },
+  {
+    id:"crumble-mele",
+    nome:"Crumble di mele",
+    foto:"https://images.unsplash.com/photo-1568571780765-9276ac8b75a2?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"50 min",
+    main:["mele","farina"],
+    ingredienti:[
+      {n:"Mele",q:"4"},{n:"Farina",q:"150 g"},{n:"Burro",q:"100 g"},
+      {n:"Zucchero",q:"100 g"},{n:"Cannella",q:"q.b."}
+    ],
+    steps:["Taglia le mele e disponile in pirofila.","Sbriciola farina, burro e zucchero.","Copri le mele e cuoci 35 min a 180°C."]
+  },
+  {
+    id:"budino-pane",
+    nome:"Budino di pane e cioccolato",
+    foto:"https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"55 min",
+    main:["pane","latte","cioccolato"],
+    ingredienti:[
+      {n:"Pane raffermo",q:"200 g"},{n:"Latte",q:"500 ml"},{n:"Cioccolato",q:"100 g"},
+      {n:"Uova",q:"2"},{n:"Zucchero",q:"80 g"}
+    ],
+    steps:["Ammolla il pane nel latte caldo col cioccolato.","Unisci uova e zucchero.","Cuoci in forno 40 min a 170°C."]
+  },
+  {
+    id:"smoothie-frutta",
+    nome:"Smoothie di frutta avanzata",
+    foto:"https://images.unsplash.com/photo-1505252585461-04db1eb84625?w=600&q=70&auto=format",
+    porzioni:"2 persone", tempo:"5 min",
+    main:["banane","frutta","latte"],
+    ingredienti:[
+      {n:"Banane",q:"1"},{n:"Frutta mista",q:"200 g"},{n:"Latte o yogurt",q:"200 ml"},
+      {n:"Miele",q:"1 cucchiaio"}
+    ],
+    steps:["Metti tutta la frutta nel frullatore.","Aggiungi latte e miele.","Frulla fino a consistenza liscia."]
+  },
+  {
+    id:"tiramisu-avanzi",
+    nome:"Tiramisù veloce",
+    foto:"https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=600&q=70&auto=format",
+    porzioni:"6 persone", tempo:"30 min",
+    main:["biscotti","mascarpone","uova"],
+    ingredienti:[
+      {n:"Savoiardi",q:"300 g"},{n:"Mascarpone",q:"500 g"},{n:"Uova",q:"4"},
+      {n:"Zucchero",q:"100 g"},{n:"Caffè",q:"300 ml"},{n:"Cacao",q:"q.b."}
+    ],
+    steps:["Monta i tuorli con lo zucchero e unisci il mascarpone.","Incorpora gli albumi montati a neve.","Alterna strati di savoiardi inzuppati nel caffè e crema, spolvera di cacao."]
+  }
+];
+
+/* ============ NORMALIZZAZIONE / SINONIMI ============ */
+const SYN = {
+  "uovo":"uova","uova":"uova","ova":"uova",
+  "patata":"patate","patate":"patate",
+  "carota":"carote","carote":"carote",
+  "zucchina":"zucchine","zucchine":"zucchine",
+  "pomodoro":"pomodori","pomodori":"pomodori","pelati":"pomodori","pomodorini":"pomodori","passata":"pomodori",
+  "mela":"mele","mele":"mele",
+  "spaghetti":"pasta","maccheroni":"pasta","penne":"pasta","fusilli":"pasta","rigatoni":"pasta","pasta":"pasta",
+  "formaggi":"formaggio","formaggio":"formaggio","parmigiano":"formaggio","grana":"formaggio","mozzarella":"mozzarella","ricotta":"ricotta",
+  "porro":"porri","porri":"porri",
+  "fagiolo":"fagioli","fagioli":"fagioli","cannellini":"fagioli","borlotti":"fagioli",
+  "insalata":"insalata","lattuga":"insalata",
+  "pollo":"pollo","petto di pollo":"pollo",
+  "riso":"riso","carnaroli":"riso","arborio":"riso",
+  "zucca":"zucca",
+  "ceci":"ceci","cece":"ceci",
+  "lenticchie":"lenticchie","lenticchia":"lenticchie",
+  "tonno":"tonno",
+  "mais":"mais",
+  "carne":"carne","macinato":"carne","macinata":"carne","manzo":"carne",
+  "melanzane":"melanzane","melanzana":"melanzane",
+  "cavolo":"cavolo","cavolo nero":"cavolo","verza":"cavolo",
+  "pasta sfoglia":"pasta sfoglia","sfoglia":"pasta sfoglia",
+  "guanciale":"guanciale","pancetta":"guanciale",
+  "basilico":"basilico","pesto":"basilico",
+  "gnocchi":"gnocchi",
+  "peperoni":"peperoni","peperone":"peperoni",
+  "fagiolini":"fagiolini",
+  "broccoli":"broccoli","broccolo":"broccoli","cavolfiore":"broccoli",
+  "funghi":"funghi","fungo":"funghi","champignon":"funghi","porcini":"funghi",
+  "piselli":"piselli","pisello":"piselli",
+  "polenta":"polenta",
+  "fegatini":"fegatini","fegato":"fegatini",
+  "verdure":"verdure","verdura":"verdure","ortaggi":"verdure",
+  "banane":"banane","banana":"banane",
+  "farina":"farina",
+  "cioccolato":"cioccolato","cacao":"cioccolato",
+  "frutta":"frutta",
+  "biscotti":"biscotti","savoiardi":"biscotti","biscotto":"biscotti",
+  "mascarpone":"mascarpone",
+  "latte":"latte","pane":"pane"
+};
+function norm(s){
+  s = s.toLowerCase().trim().replace(/\s+/g," ");
+  return SYN[s] || s;
+}
+
+/* ============ STATO ============ */
+const KEY = "avanzi_dispensa";
+let dispensa = [];
+try{ dispensa = JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ dispensa = []; }
+
+const SUGGS = ["uova","pane","pasta","zucchine","patate","pomodori","riso","latte","pollo","mele","tonno","formaggio","zucca","fagioli"];
+
+const $ = id => document.getElementById(id);
+
+let showAll = false;
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(dispensa)); }catch(e){} }
+
+function addItem(raw){
+  const v = norm(raw);
+  if(!v) return;
+  if(!dispensa.includes(v)) dispensa.push(v);
+  showAll = false;                 // modificare la dispensa torna alla vista compatibile
+  save(); render();
+}
+function removeItem(v){
+  dispensa = dispensa.filter(x=>x!==v);
+  showAll = false;                 // idem in rimozione
+  save(); render();
+}
+
+function renderChips(){
+  const c = $("chips");
+  c.innerHTML = dispensa.length ? "" : '<span style="color:var(--green-faint);font-size:13px">dispensa vuota — aggiungi qualcosa ↑</span>';
+  dispensa.forEach(v=>{
+    const el = document.createElement("span");
+    el.className="chip";
+    el.innerHTML = v + ' <b title="rimuovi">✕</b>';
+    el.querySelector("b").onclick = ()=>removeItem(v);
+    c.appendChild(el);
+  });
+  $("suggest").innerHTML="";
+  SUGGS.filter(s=>!dispensa.includes(s)).forEach(s=>{
+    const el=document.createElement("span");
+    el.textContent="+ "+s;
+    el.onclick=()=>addItem(s);
+    $("suggest").appendChild(el);
+  });
+}
+
+function matchRecipe(r){
+  const hit = r.main.filter(m => dispensa.includes(m));
+  return { hits: hit, ratio: hit.length / r.main.length };
+}
+
+function buildCard({r, hits, ratio}){
+  const card = document.createElement("div");
+  card.className="card";
+  const ing = r.ingredienti.map(i=>{
+    const hit = hits && (hits.includes(norm(i.n)) || hits.some(h=>norm(i.n).includes(h)));
+    return `<li><span class="nm ${hit?'hit':''}">${i.n}</span><span class="qt">${i.q}</span></li>`;
+  }).join("");
+  const steps = r.steps.map(s=>`<li>${s}</li>`).join("");
+  let badge = "";
+  if(hits){                                    // modalità dispensa
+    const full = ratio>=1;
+    badge = `<span class="match ${full?'full':''}">${full?'★ HAI TUTTO IL PRINCIPALE':'copertura '+Math.round(ratio*100)+'% · usi: '+hits.join(', ')}</span>`;
+  } else {                                      // modalità tutte
+    badge = `<span class="match">principali: ${r.main.join(', ')}</span>`;
+  }
+  card.innerHTML = `
+    <img class="photo" src="${r.foto}" alt="${r.nome}" loading="lazy"
+         onerror="this.style.display='none'">
+    <div class="body">
+      <h3>${r.nome}</h3>
+      <div class="meta"><span>◷ ${r.tempo}</span><span>☺ ${r.porzioni}</span></div>
+      ${badge}
+      <div class="sec-t">Ingredienti</div>
+      <ul class="ingr">${ing}</ul>
+      <span class="toggle">▾ mostra preparazione</span>
+      <ol class="steps" style="display:none">${steps}</ol>
+    </div>`;
+  const tog = card.querySelector(".toggle");
+  const ol = card.querySelector(".steps");
+  tog.onclick = ()=>{
+    const open = ol.style.display!=="none";
+    ol.style.display = open?"none":"block";
+    tog.textContent = open?"▾ mostra preparazione":"▴ nascondi preparazione";
+  };
+  return card;
+}
+
+function renderAll(){
+  const res = $("results");
+  const list = [...RECIPES].sort((a,b)=> a.nome.localeCompare(b.nome,"it"));
+  $("count").textContent = list.length + " ricette · ordine alfabetico";
+  res.innerHTML="";
+  list.forEach(r => res.appendChild(buildCard({r, hits:null})));
+}
+
+function render(){
+  renderChips();
+  const res = $("results");
+  $("allBtn").classList.toggle("on", showAll);
+
+  if(showAll){ renderAll(); return; }
+
+  if(dispensa.length === 0){
+    res.innerHTML = '<div class="empty"><span class="big">∅</span>Aggiungi gli avanzi che hai in casa<br>oppure premi <b>“Tutte”</b> per sfogliare il ricettario.</div>';
+    $("count").textContent="";
+    return;
+  }
+  const matched = RECIPES
+    .map(r => ({r, ...matchRecipe(r)}))
+    .filter(x => x.ratio >= 0.6)               // almeno il 60% dei principali
+    .sort((a,b)=> b.ratio - a.ratio || b.hits.length - a.hits.length);
+
+  $("count").textContent = matched.length + (matched.length===1?" ricetta":" ricette");
+
+  if(matched.length === 0){
+    res.innerHTML = '<div class="empty"><span class="big">?</span>Nessuna ricetta copre almeno il 60% degli ingredienti principali.<br>Prova ad aggiungerne altri o premi “Tutte”.</div>';
+    return;
+  }
+
+  res.innerHTML="";
+  matched.forEach(x => res.appendChild(buildCard(x)));
+}
+
+/* ============ EVENTI ============ */
+$("allBtn").onclick = ()=>{ showAll = !showAll; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+$("add").onclick = ()=>{ addItem($("inp").value); $("inp").value=""; $("inp").focus(); };
+$("inp").addEventListener("keydown",e=>{ if(e.key==="Enter"){ addItem($("inp").value); $("inp").value=""; }});
+
+render();
+
+/* ============ PWA: manifest + service worker inline ============ */
+(function setupPWA(){
+  const icon = (s)=>{
+    const c=document.createElement("canvas");c.width=c.height=s;const x=c.getContext("2d");
+    x.fillStyle="#0a0e0a";x.fillRect(0,0,s,s);
+    x.fillStyle="#33ff66";x.font=`bold ${s*0.5}px monospace`;x.textAlign="center";x.textBaseline="middle";
+    x.fillText("A",s/2,s/2+s*0.04);
+    x.strokeStyle="#1c8a3a";x.lineWidth=s*0.04;x.strokeRect(s*0.08,s*0.08,s*0.84,s*0.84);
+    return c.toDataURL("image/png");
+  };
+  const manifest = {
+    name:"Avanzi — Ricette dal frigo", short_name:"Avanzi",
+    start_url:".", display:"standalone", orientation:"portrait",
+    background_color:"#0a0e0a", theme_color:"#0a0e0a",
+    icons:[
+      {src:icon(192),sizes:"192x192",type:"image/png"},
+      {src:icon(512),sizes:"512x512",type:"image/png",purpose:"any maskable"}
+    ]
+  };
+  const mUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/json"}));
+  const link=document.createElement("link");link.rel="manifest";link.href=mUrl;document.head.appendChild(link);
+  const ic=document.createElement("link");ic.rel="apple-touch-icon";ic.href=icon(180);document.head.appendChild(ic);
+
+  // Service worker (cache-first) registrato da blob
+  if("serviceWorker" in navigator){
+    const sw = `
+      const C="avanzi-v1";
+      self.addEventListener("install",e=>self.skipWaiting());
+      self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
+      self.addEventListener("fetch",e=>{
+        e.respondWith(
+          caches.open(C).then(async cache=>{
+            const hit=await cache.match(e.request);
+            if(hit) return hit;
+            try{
+              const res=await fetch(e.request);
+              if(e.request.method==="GET" && res.ok) cache.put(e.request,res.clone());
+              return res;
+            }catch(err){ return hit || Response.error(); }
+          })
+        );
+      });`;
+    const swUrl = URL.createObjectURL(new Blob([sw],{type:"text/javascript"}));
+    navigator.serviceWorker.register(swUrl).catch(()=>{});
+  }
+
+  // Pulsante installa
+  let deferred;
+  window.addEventListener("beforeinstallprompt",e=>{
+    e.preventDefault(); deferred=e;
+    const b=$("install"); b.style.display="block";
+    b.onclick=async()=>{ b.style.display="none"; deferred.prompt(); await deferred.userChoice; deferred=null; };
+  });
+})();
+</script>
+</body>
+</html>
